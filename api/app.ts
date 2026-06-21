@@ -11,7 +11,6 @@ import cors from 'cors'
 import path from 'path'
 import dotenv from 'dotenv'
 import { fileURLToPath } from 'url'
-import authRoutes from './routes/auth.js'
 import heroRoutes from './routes/heroes.js'
 import chatRoutes from './routes/chat.js'
 import tributeRoutes from './routes/tributes.js'
@@ -33,7 +32,6 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 /**
  * API Routes
  */
-app.use('/api/auth', authRoutes)
 app.use('/api/heroes', heroRoutes)
 app.use('/api/chat', chatRoutes)
 app.use('/api/tributes', tributeRoutes)
@@ -53,6 +51,15 @@ app.use(
     })
   },
 )
+
+// Serve static frontend in production
+const frontendDist = path.join(__dirname, '..', 'dist')
+app.use(express.static(frontendDist))
+app.get('*', (req: Request, res: Response) => {
+  if (!req.path.startsWith('/api')) {
+    res.sendFile(path.join(frontendDist, 'index.html'))
+  }
+})
 
 /**
  * error handler middleware
