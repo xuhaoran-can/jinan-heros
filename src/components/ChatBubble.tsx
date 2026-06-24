@@ -6,6 +6,23 @@ interface ChatBubbleProps {
   hero?: Hero | null;
 }
 
+/**
+ * 轻量 Markdown 渲染：处理加粗、斜体、行内代码等
+ */
+function renderMarkdown(text: string): string {
+  return text
+    // 加粗 **text** 或 __text__
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/__(.+?)__/g, '<strong>$1</strong>')
+    // 斜体 *text* 或 _text_（避免与加粗冲突，只匹配单个）
+    .replace(/(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)/g, '<em>$1</em>')
+    .replace(/(?<!_)_(?!_)(.+?)(?<!_)_(?!_)/g, '<em>$1</em>')
+    // 行内代码 `code`
+    .replace(/`(.+?)`/g, '<code class="px-1.5 py-0.5 mx-0.5 rounded bg-gold/10 text-gold/80 text-xs font-mono">$1</code>')
+    // 换行
+    .replace(/\n/g, '<br/>');
+}
+
 export default function ChatBubble({ message, hero }: ChatBubbleProps) {
   const isUser = message.role === "user";
 
@@ -34,7 +51,13 @@ export default function ChatBubble({ message, hero }: ChatBubbleProps) {
             : "bg-crimson-dark/60 text-paper/80 rounded-2xl rounded-tl-md border border-gold/[0.08]"
         }`}
       >
-        {message.content || (
+        {message.content ? (
+          <span
+            dangerouslySetInnerHTML={{
+              __html: isUser ? message.content : renderMarkdown(message.content)
+            }}
+          />
+        ) : (
           <span className="inline-flex items-center gap-1.5 text-slate/60 py-1">
             <span className="w-1.5 h-1.5 rounded-full bg-gold/40 animate-pulse" />
             <span className="w-1.5 h-1.5 rounded-full bg-gold/40 animate-pulse" style={{ animationDelay: "0.3s" }} />

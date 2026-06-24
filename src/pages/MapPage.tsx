@@ -180,6 +180,42 @@ export default function MapPage() {
               ))}
             </svg>
 
+            {/* Jinan geographic outline */}
+            <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
+              {/* Jinan administrative boundary (simplified) */}
+              <path
+                d="M 25 15 L 45 12 L 65 14 L 80 20 L 88 30 L 90 45 L 87 60 L 82 72 L 75 82 L 60 88 L 45 90 L 30 85 L 18 75 L 12 60 L 10 45 L 13 30 L 20 20 Z"
+                fill="none"
+                stroke="rgba(212,168,83,0.12)"
+                strokeWidth="0.3"
+                strokeDasharray="2 2"
+              />
+              {/* Yellow River (running through north) */}
+              <path
+                d="M 5 22 Q 20 18, 35 24 Q 50 30, 65 22 Q 80 16, 95 20"
+                fill="none"
+                stroke="rgba(100,140,180,0.15)"
+                strokeWidth="0.4"
+              />
+              {/* Xiaoqing River */}
+              <path
+                d="M 15 42 Q 30 38, 50 44 Q 70 50, 85 42"
+                fill="none"
+                stroke="rgba(100,140,180,0.1)"
+                strokeWidth="0.25"
+              />
+              {/* Southern mountain range indicators */}
+              <path
+                d="M 20 82 L 25 78 L 32 83 L 38 77 L 45 82 L 52 76 L 58 81 L 65 75 L 72 80 L 78 74"
+                fill="none"
+                stroke="rgba(212,168,83,0.08)"
+                strokeWidth="0.3"
+              />
+              {/* River labels */}
+              <text x="50" y="17" textAnchor="middle" fill="rgba(100,140,180,0.12)" fontSize="2.5" fontFamily="serif">黄河</text>
+              <text x="50" y="39" textAnchor="middle" fill="rgba(100,140,180,0.08)" fontSize="1.8" fontFamily="serif">小清河</text>
+            </svg>
+
             {/* Jinan label - top left */}
             <div className="absolute top-6 left-6 text-center pointer-events-none">
               <p className="font-serif text-paper/[0.06] text-6xl font-black tracking-[0.3em] select-none">济南</p>
@@ -250,26 +286,58 @@ export default function MapPage() {
               );
             })}
 
-            {/* Connection lines for active hero */}
+            {/* Connection lines for active hero - with flow animation */}
             {activeHeroId && heroLocations.length > 1 && (
               <svg className="absolute inset-0 w-full h-full pointer-events-none">
+                <defs>
+                  <style>
+                    {`
+                      @keyframes flowDash {
+                        to { stroke-dashoffset: -16; }
+                      }
+                      .flow-line {
+                        animation: flowDash 1.5s linear infinite;
+                      }
+                    `}
+                  </style>
+                </defs>
                 {heroLocations.map((loc, i) => {
                   if (i === 0) return null;
                   const from = coordToPercent(heroLocations[i - 1].latitude, heroLocations[i - 1].longitude);
                   const to = coordToPercent(loc.latitude, loc.longitude);
                   const modern = isModern(loc.heroEra);
                   return (
-                    <motion.line
-                      key={i}
-                      initial={{ pathLength: 0, opacity: 0 }}
-                      animate={{ pathLength: 1, opacity: 0.3 }}
-                      transition={{ duration: 0.8, delay: i * 0.2 }}
-                      x1={`${from.x}%`} y1={`${from.y}%`}
-                      x2={`${to.x}%`} y2={`${to.y}%`}
-                      stroke={modern ? "#b5312c" : "#c9a84c"}
-                      strokeWidth="1"
-                      strokeDasharray="4 4"
-                    />
+                    <g key={i}>
+                      {/* Base line (subtle) */}
+                      <line
+                        x1={`${from.x}%`} y1={`${from.y}%`}
+                        x2={`${to.x}%`} y2={`${to.y}%`}
+                        stroke={modern ? "rgba(181,49,44,0.1)" : "rgba(201,168,76,0.1)"}
+                        strokeWidth="1.5"
+                      />
+                      {/* Animated flow line */}
+                      <motion.line
+                        initial={{ pathLength: 0, opacity: 0 }}
+                        animate={{ pathLength: 1, opacity: 1 }}
+                        transition={{ duration: 0.8, delay: i * 0.2 }}
+                        x1={`${from.x}%`} y1={`${from.y}%`}
+                        x2={`${to.x}%`} y2={`${to.y}%`}
+                        stroke={modern ? "#b5312c" : "#c9a84c"}
+                        strokeWidth="1"
+                        strokeDasharray="4 4"
+                        className="flow-line"
+                        opacity={0.4}
+                      />
+                      {/* Direction arrow at midpoint */}
+                      <motion.circle
+                        initial={{ opacity: 0, r: 0 }}
+                        animate={{ opacity: 0.6, r: 1.5 }}
+                        transition={{ duration: 0.5, delay: i * 0.2 + 0.4 }}
+                        cx={`${(from.x + to.x) / 2}%`}
+                        cy={`${(from.y + to.y) / 2}%`}
+                        fill={modern ? "#b5312c" : "#c9a84c"}
+                      />
+                    </g>
                   );
                 })}
               </svg>

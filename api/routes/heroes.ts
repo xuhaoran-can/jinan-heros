@@ -12,6 +12,7 @@ interface HeroRow {
   avatar: string
   biography: string
   system_prompt: string
+  quote: string
 }
 
 interface TimelineEventRow {
@@ -19,6 +20,7 @@ interface TimelineEventRow {
   hero_id: string
   year: string
   event: string
+  detail: string
   sort_order: number
 }
 
@@ -114,9 +116,11 @@ router.get('/:id', (req: Request, res: Response): void => {
       avatar: hero.avatar,
       biography: hero.biography,
       systemPrompt: hero.system_prompt,
+      quote: hero.quote,
       timelineEvents: timelineEvents.map((e) => ({
         year: e.year,
         event: e.event,
+        detail: e.detail,
       })),
       mapLocations: mapLocations.map((l) => ({
         name: l.name,

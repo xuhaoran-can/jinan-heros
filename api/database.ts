@@ -36,6 +36,7 @@ export function initDatabase(): void {
       hero_id TEXT NOT NULL,
       year TEXT NOT NULL,
       event TEXT NOT NULL,
+      detail TEXT DEFAULT '',
       sort_order INTEGER NOT NULL,
       FOREIGN KEY (hero_id) REFERENCES heroes(id)
     );
@@ -66,6 +67,20 @@ export function initDatabase(): void {
     );
   `)
 
+  // Migrate: add quote column if not exists
+  try {
+    db.exec('ALTER TABLE heroes ADD COLUMN quote TEXT DEFAULT ""')
+  } catch (_) {
+    // Column already exists, ignore
+  }
+
+  // Migrate: add detail column if not exists
+  try {
+    db.exec('ALTER TABLE timeline_events ADD COLUMN detail TEXT DEFAULT ""')
+  } catch (_) {
+    // Column already exists, ignore
+  }
+
   seedData()
 }
 
@@ -87,7 +102,65 @@ function seedData(): void {
     for (const [id, avatar] of Object.entries(avatars)) {
       updateAvatar.run({ id, avatar })
     }
-    console.log('Updated hero avatars.')
+
+    // Update quotes for existing heroes
+    const updateQuote = db.prepare('UPDATE heroes SET quote = @quote WHERE id = @id')
+    const quotes: Record<string, string> = {
+      'xinqiji': '醉里挑灯看剑，梦回吹角连营。八百里分麾下炙，五十弦翻塞外声，沙场秋点兵。',
+      'liqingzhao': '寻寻觅觅，冷冷清清，凄凄惨惨戚戚。乍暖还寒时候，最难将息。',
+      'zouyan': '五行相生相克，五德终始循环，此乃天道之常，万物之理也。',
+      'fangxuanling': '为政之要，唯在得人。用非其才，必难致治。',
+      'qinqiong': '忠义二字，重于泰山。为兄弟两肋插刀，为国家万死不辞！',
+      'dengenming': '不惜惟我身先死，后继频频慰九泉。',
+      'wangjinmei': '全体同志要好好工作，为无产阶级和全人类的解放和共产主义的彻底实现而奋斗到底！',
+      'caigongshi': '日本兵要污辱我的时候，我绝不屈服！我蔡公时宁可断头，绝不低头！',
+    }
+    for (const [id, quote] of Object.entries(quotes)) {
+      updateQuote.run({ id, quote })
+    }
+
+    // Update timeline event details
+    const updateDetail = db.prepare('UPDATE timeline_events SET detail = @detail WHERE hero_id = @hero_id AND sort_order = @sort_order')
+    const details: { hero_id: string; sort_order: number; detail: string }[] = [
+      // 辛弃疾
+      { hero_id: 'xinqiji', sort_order: 1, detail: '辛弃疾出生于山东济南历城，此时山东已被金国占领。他自幼目睹汉人在金人统治下的屈辱生活，祖父辛赞常带他"登高望远，指画山河"，在幼小心灵中种下了恢复中原的种子。' },
+      { hero_id: 'xinqiji', sort_order: 2, detail: '金主完颜亮南侵失败之际，二十一岁的辛弃疾聚众两千人起义抗金，后率部归附耿京领导的义军任掌书记。义军中叛徒张安国杀耿京降金，辛弃疾率五十骑突入金营，生擒张安国南归，此举震动南北，"壮声英概，懦士为之兴起"。' },
+      { hero_id: 'xinqiji', sort_order: 3, detail: '辛弃疾南归后上《美芹十论》于宋孝宗，系统阐述抗金方略，分析敌我形势，提出恢复中原的战略规划。后又上《九议》，进一步阐述北伐主张，却未被朝廷采纳。' },
+      { hero_id: 'xinqiji', sort_order: 5, detail: '辛弃疾与陈亮在鹅湖相会，纵论天下大势，共议恢复大计。两人志同道合，慷慨悲歌，辛弃疾写下"男儿到死心如铁，看试手，补天裂"的豪迈词句，成为千古绝唱。' },
+      { hero_id: 'xinqiji', sort_order: 6, detail: '辛弃疾晚年忧愤成疾，临终之际仍大呼"杀贼！杀贼！"，至死不忘恢复中原之志。他一生作词六百余首，是两宋存词最多的词人，其词既有金戈铁马的豪迈，又有壮志未酬的悲愤。' },
+      // 李清照
+      { hero_id: 'liqingzhao', sort_order: 2, detail: '李清照十八岁与太学生赵明诚成婚，二人志趣相投，常一起赏花品茶、唱和诗词，婚后生活幸福美满。她早期词作如《如梦令》"争渡争渡，惊起一滩鸥鹭"，清新活泼，充满生活情趣。' },
+      { hero_id: 'liqingzhao', sort_order: 4, detail: '靖康之变是李清照人生的转折点。金兵攻陷汴京，北宋灭亡，李清照与赵明诚被迫南渡，半生珍藏的金石书画在战乱中散失大半，从此开始了颠沛流离的晚年生活。' },
+      { hero_id: 'liqingzhao', sort_order: 5, detail: '赵明诚病逝于建康，李清照悲痛欲绝，此后孤身流落江南。她在极度哀痛中写下了千古名篇《声声慢》："寻寻觅觅，冷冷清清，凄凄惨惨戚戚"，将丧夫之痛与亡国之恨融为一体。' },
+      // 邹衍
+      { hero_id: 'zouyan', sort_order: 2, detail: '邹衍在齐国稷下学宫讲学，创立阴阳家学说，提出"五德终始说"，以金木水火土五行相生相克解释朝代更替。他善于谈论天地宇宙之理，时人称之为"谈天衍"，其学说深刻影响了后世政治哲学。' },
+      { hero_id: 'zouyan', sort_order: 3, detail: '邹衍提出"大九州说"，认为中国（赤县神州）只是天下八十一州中的一州，展现了超越时代的宏大宇宙观。这一学说在当时极具前瞻性，比西方地理大发现早了近两千年。' },
+      { hero_id: 'zouyan', sort_order: 4, detail: '邹衍游历至燕国，燕昭王极为敬重，亲自为其扫路迎接，筑碣石宫拜其为师。在燕国期间，邹衍指导农桑，使燕国农业大为发展，体现了其学说的实用价值。' },
+      // 房玄龄
+      { hero_id: 'fangxuanling', sort_order: 3, detail: '房玄龄投奔李世民后，成为秦王府最重要的谋士之一。他善于谋划，每战必先分析形势，制定方略，为李世民出谋划策，深得信任。李世民称其"筹谋帷幄，定社稷之功"。' },
+      { hero_id: 'fangxuanling', sort_order: 4, detail: '玄武门之变是唐朝历史的转折点。房玄龄与杜如晦、长孙无忌等人共同策划了这一行动，帮助李世民夺取皇位。事成之后，房玄龄因功被封为邢国公，后任宰相。' },
+      { hero_id: 'fangxuanling', sort_order: 5, detail: '房玄龄任宰相长达二十二年，总领百司，主持修订唐律、完善科举制度、选拔贤能人才。他与杜如晦配合默契，一个善于谋略，一个善于决断，史称"房谋杜断"，是贞观之治的核心缔造者。' },
+      // 秦琼
+      { hero_id: 'qinqiong', sort_order: 2, detail: '秦琼初在隋将来护儿帐下从军，来护儿曾赞叹："此人勇悍，加有志节，必当自取富贵，岂可以卑贱处之？"后秦琼果然以勇武闻名天下。' },
+      { hero_id: 'qinqiong', sort_order: 3, detail: '秦琼与程咬金同在王世充麾下，但看穿王世充非明主。二人于阵前率数十骑奔降李唐，秦琼对王世充说："荷公接待，极欲报恩，但公性猜忌，喜信谗言，非托身之所，今从此辞。"此举尽显其忠义本色。' },
+      { hero_id: 'qinqiong', sort_order: 4, detail: '秦琼随李世民征战四方，每战必为先锋，手持双锏，勇冠三军。据传其双锏重达一百三十斤，每遇敌将，跃马横锏，所向披靡。李世民曾说："吾仗剑而起，叔宝必为吾先驱。"后与尉迟敬德并列为民间门神。' },
+      // 邓恩铭
+      { hero_id: 'dengenming', sort_order: 3, detail: '1921年7月，年仅二十岁的邓恩铭与王尽美作为济南共产主义小组代表，赴上海出席中国共产党第一次全国代表大会。他是与会代表中最年轻的一位，也是唯一的少数民族代表，从此成为中国共产党的创始人之一。' },
+      { hero_id: 'dengenming', sort_order: 4, detail: '邓恩铭领导了胶济铁路工人大罢工，这是山东工人运动的重大事件。他还先后领导了青岛日商纱厂工人大罢工等工人运动，为山东工人运动的发展做出了重要贡献。' },
+      { hero_id: 'dengenming', sort_order: 5, detail: '1928年底邓恩铭因叛徒出卖被捕入狱，在狱中组织两次越狱斗争未成。1931年4月5日，他在济南纬八路刑场英勇就义，年仅三十岁。临刑前他写下绝命诗："不惜惟我身先死，后继频频慰九泉。"展现了共产党人视死如归的英雄气概。' },
+      // 王尽美
+      { hero_id: 'wangjinmei', sort_order: 3, detail: '1920年，王尽美与邓恩铭等人在济南成立励新学会，创办《励新》半月刊，积极传播马克思主义思想，为山东共产主义组织的建立奠定了思想基础。' },
+      { hero_id: 'wangjinmei', sort_order: 4, detail: '1921年7月，王尽美与邓恩铭代表济南共产主义小组出席中共一大，成为中国共产党最早期创始人之一。会后他更加坚定地投身革命事业，在山东各地发展党组织。' },
+      { hero_id: 'wangjinmei', sort_order: 5, detail: '王尽美因长期积劳成疾，于1925年8月19日在青岛病逝，年仅二十七岁，是中共一大代表中最早牺牲的一位。临终前他口述遗嘱："全体同志要好好工作，为无产阶级和全人类的解放和共产主义的彻底实现而奋斗到底！"此言感人至深。' },
+      // 蔡公时
+      { hero_id: 'caigongshi', sort_order: 2, detail: '蔡公时1902年东渡日本留学，在东京加入孙中山先生领导的同盟会，从此投身民主革命事业。他追随孙中山先生参加辛亥革命、二次革命、护法运动等重大历史事件，是孙中山先生的忠实追随者。' },
+      { hero_id: 'caigongshi', sort_order: 5, detail: '1928年5月3日，日军制造"五三惨案"，闯入山东交涉署，割去蔡公时耳鼻，威逼其下跪。蔡公时怒斥日军暴行，宁死不屈，最终被日军残忍杀害，壮烈殉国，年仅四十七岁。他用生命捍卫了国家尊严，被誉为"外交史上第一人"。' },
+    ]
+    for (const d of details) {
+      updateDetail.run(d)
+    }
+
+    console.log('Updated hero avatars, quotes and timeline details.')
     return
   }
 

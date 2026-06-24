@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronRight } from "lucide-react";
@@ -28,9 +28,75 @@ export default function IntroPage() {
   const [subCharIndex, setSubCharIndex] = useState(0);
   const [showButton, setShowButton] = useState(false);
 
+  // Parallax state
+  const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const rafRef = useRef<number>(0);
+  const mouseRef = useRef({ x: 0, y: 0 });
+
   const goToHeroes = useCallback(() => {
     navigate("/heroes");
   }, [navigate]);
+
+  // Mouse parallax effect
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      mouseRef.current = {
+        x: (e.clientX / window.innerWidth - 0.5) * 2,
+        y: (e.clientY / window.innerHeight - 0.5) * 2,
+      };
+    };
+
+    const updateParallax = () => {
+      setParallax((prev) => ({
+        x: prev.x + (mouseRef.current.x - prev.x) * 0.08,
+        y: prev.y + (mouseRef.current.y - prev.y) * 0.08,
+      }));
+      rafRef.current = requestAnimationFrame(updateParallax);
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    rafRef.current = requestAnimationFrame(updateParallax);
+
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  // Scroll/swipe up gesture to enter
+  useEffect(() => {
+    const handleWheel = (e: WheelEvent) => {
+      if (e.deltaY < -50) {
+        goToHeroes();
+      }
+    };
+
+    let touchStartY = 0;
+    const handleTouchStart = (e: TouchEvent) => {
+      touchStartY = e.touches[0].clientY;
+    };
+    const handleTouchEnd = (e: TouchEvent) => {
+      const touchEndY = e.changedTouches[0].clientY;
+      if (touchStartY - touchEndY > 80) {
+        goToHeroes();
+      }
+    };
+
+    window.addEventListener("wheel", handleWheel);
+    window.addEventListener("touchstart", handleTouchStart);
+    window.addEventListener("touchend", handleTouchEnd);
+
+    return () => {
+      window.removeEventListener("wheel", handleWheel);
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchend", handleTouchEnd);
+    };
+  }, [goToHeroes]);
+
+  // Parallax offsets
+  const bgOffset = { x: -parallax.x * 15, y: -parallax.y * 15 };
+  const particleOffset = { x: parallax.x * 8, y: parallax.y * 8 };
+  const textOffset = { x: parallax.x * 5, y: parallax.y * 5 };
 
   useEffect(() => {
     bgImages.forEach((url) => {
@@ -59,7 +125,7 @@ export default function IntroPage() {
 
   return (
     <div className="fixed inset-0 bg-ink-dark overflow-hidden">
-      {/* Background images with Ken Burns effect */}
+      {/* Background images with Ken Burns effect + parallax */}
       <AnimatePresence mode="wait">
         <motion.div
           key={currentBg}
@@ -68,6 +134,7 @@ export default function IntroPage() {
           exit={{ opacity: 0 }}
           transition={{ duration: 3, ease: "easeInOut" }}
           className="absolute inset-0"
+          style={{ transform: `translate(${bgOffset.x}px, ${bgOffset.y}px)` }}
         >
           <img
             src={bgImages[currentBg]}
@@ -93,8 +160,11 @@ export default function IntroPage() {
         background: 'radial-gradient(ellipse at center, transparent 40%, rgba(15,5,5,0.7) 100%)'
       }} />
 
-      {/* Particles - golden dust */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {/* Particles - golden dust with parallax */}
+      <div
+        className="absolute inset-0 pointer-events-none overflow-hidden"
+        style={{ transform: `translate(${particleOffset.x}px, ${particleOffset.y}px)` }}
+      >
         {particles.map((p) => (
           <div
             key={p.id}
@@ -119,8 +189,11 @@ export default function IntroPage() {
       <div className="absolute bottom-1/4 right-[15%] w-96 h-96 rounded-full opacity-[0.03]"
         style={{ background: 'radial-gradient(circle, rgba(212,168,83,0.3) 0%, transparent 70%)' }} />
 
-      {/* Content */}
-      <div className="relative z-10 flex flex-col items-center justify-center h-full px-4">
+      {/* Content with parallax */}
+      <div
+        className="relative z-10 flex flex-col items-center justify-center h-full px-4"
+        style={{ transform: `translate(${textOffset.x}px, ${textOffset.y}px)` }}
+      >
         {/* Decorative top line */}
         <motion.div
           initial={{ scaleX: 0 }}

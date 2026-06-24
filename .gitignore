@@ -32,3 +32,8 @@ data/*.sqlite-wal
 
 # Trae IDE
 .trae/
+
+# Office temp files
+~$*.docx
+~$*.xlsx
+~$*.pptx

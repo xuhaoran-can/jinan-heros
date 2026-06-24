@@ -1,13 +1,14 @@
 import { useEffect } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useHeroStore } from "@/stores/heroStore";
 import Navbar from "@/components/Navbar";
 import HeroCard from "@/components/HeroCard";
+import SkeletonLoader from "@/components/SkeletonLoader";
 
 const eraFilters: string[] = ["全部", "古代", "近现代"];
 
 export default function HeroesPage() {
-  const { heroes, filterEra, filterByEra, fetchHeroes } = useHeroStore();
+  const { heroes, filterEra, filterByEra, fetchHeroes, loading } = useHeroStore();
 
   useEffect(() => {
     fetchHeroes();
@@ -65,11 +66,17 @@ export default function HeroesPage() {
         </motion.div>
 
         {/* Heroes grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {heroes.map((hero, index) => (
-            <HeroCard key={hero.id} hero={hero} index={index} />
-          ))}
-        </div>
+        {loading ? (
+          <SkeletonLoader variant="card" count={6} />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <AnimatePresence mode="popLayout">
+              {heroes.map((hero, index) => (
+                <HeroCard key={hero.id} hero={hero} index={index} />
+              ))}
+            </AnimatePresence>
+          </div>
+        )}
 
         {heroes.length === 0 && (
           <motion.div

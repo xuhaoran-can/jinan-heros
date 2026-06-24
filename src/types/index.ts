@@ -7,6 +7,7 @@ export interface Hero {
   avatar: string;
   biography: string;
   systemPrompt: string;
+  quote: string;
   timelineEvents: TimelineEvent[];
   mapLocations: MapLocation[];
   presetQuestions: string[];
@@ -15,6 +16,7 @@ export interface Hero {
 export interface TimelineEvent {
   year: string;
   event: string;
+  detail: string;
 }
 
 export interface MapLocation {
